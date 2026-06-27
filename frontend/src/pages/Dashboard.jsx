@@ -7,14 +7,19 @@ import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { Download } from 'lucide-react';
 
 // Refactored components
-import MonthlySummary from '../components/dashboard/MonthlySummary.jsx';
-import SpendingBreakdown from '../components/dashboard/SpendingBreakdown.jsx';
-import TransactionHistory from '../components/dashboard/TransactionHistory.jsx';
-import CategoryTable from '../components/dashboard/CategoryTable.jsx';
+import MonthlySummary from '../components/dashboard/MonthlySummary2.jsx';
+import SpendingBreakdown from '../components/dashboard/SpendingBreakdown2.jsx';
+import TransactionHistory from '../components/dashboard/TransactionHistory2.jsx';
+import CategoryTable from '../components/dashboard/CategoryTable2.jsx';
 import TransactionForm from '../components/forms/TransactionForm.jsx';
 import CategoryForm from '../components/forms/CategoryForm.jsx';
-import IncomeExpenseChart from '../components/dashboard/IncomeExpenseChart.jsx';
+import IncomeExpenseChart from '../components/dashboard/IncomeExpenseChart2.jsx';
+import GoalsTracker from "../components/dashboard/GoalsTracker";
+import BillsTracker from "../components/bills/BillsTracker";
+import BillReminder from "../components/bills/BillReminder";
+import ExpenseAnalytics from "../components/analytics/ExpenseAnalytics";
 
+import { useBillStore } from "../store/useBillStore";
 import { exportToPDF, exportToCSV } from '../utils/export.js';
 import toast from 'react-hot-toast';
 
@@ -25,6 +30,7 @@ const Dashboard = () => {
   const { authUser } = useAuthStore();
   const { transactions, fetchTransactions, isLoading: transactionsLoading } = useTransactionStore();
   const { categories, fetchCategories, isLoading: categoriesLoading } = useCategoryStore();
+  const { fetchBills } = useBillStore();
 
   const [modalState, setModalState] = useState({
     type: null, // 'transaction' or 'category'
@@ -36,10 +42,11 @@ const Dashboard = () => {
 );
   const [filterDate, setFilterDate] = useState(new Date().toISOString().slice(0, 7)); // 'YYYY-MM'
 
-  useEffect(() => {
-    fetchTransactions();
-    fetchCategories();
-  }, [fetchTransactions, fetchCategories]);
+useEffect(() => {
+  fetchTransactions();
+  fetchCategories();
+  fetchBills();
+}, [fetchTransactions, fetchCategories, fetchBills]);
 
   useEffect(() => {
   const theme = darkMode ? "dark" : "light";
@@ -78,6 +85,7 @@ else if (savingsRate >= 10) financialScore = 60;
 else financialScore = 40;
 
  const [monthlyBudget, setMonthlyBudget] = useState(20000);
+ 
 
 const remainingBudget = monthlyBudget - totalExpenses;
 
@@ -187,6 +195,9 @@ const highestCategoryPercentage =
         <a role="tab" className={`tab ${activeTab === 'overview' ? 'tab-active' : ''}`} onClick={() => setActiveTab('overview')}>Overview</a>
         <a role="tab" className={`tab ${activeTab === 'transactions' ? 'tab-active' : ''}`} onClick={() => setActiveTab('transactions')}>Transactions</a>
         <a role="tab" className={`tab ${activeTab === 'categories' ? 'tab-active' : ''}`} onClick={() => setActiveTab('categories')}>Categories</a>
+        <a role="tab"  className={`tab ${activeTab === 'goals' ? 'tab-active' : ''}`} onClick={() => setActiveTab('goals')}>Goals & Planning</a>
+        <a role="tab"className={`tab ${activeTab==="bills" ? "tab-active" : ""}`}onClick={()=>setActiveTab("bills")}>Bills & Subscriptions</a>
+        <a role="tab"className={`tab ${activeTab === "analytics" ? "tab-active" : ""}`}onClick={() => setActiveTab("analytics")}>Analytics</a>
       </div>
 
      {activeTab === 'overview' && (
@@ -278,6 +289,9 @@ const highestCategoryPercentage =
       </div>
     </div>
 
+
+<BillReminder />
+
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <SpendingBreakdown expensesByCategory={expensesByCategory} />
       <IncomeExpenseChart transactions={filteredTransactions} />
@@ -300,6 +314,24 @@ const highestCategoryPercentage =
           onEdit={(c) => setModalState({ type: 'category', data: c })}
         />
       )}
+
+      {activeTab === 'goals' && (
+          <GoalsTracker 
+          categories={categories}
+          onEdit={(c) => setModalState({ type: 'goals', data: c })}
+        />
+        
+      )}
+
+      {activeTab==="bills" && (
+    <BillsTracker/>
+)}
+
+{activeTab === "analytics" && (
+  <ExpenseAnalytics
+    transactions={filteredTransactions}
+  />
+)}
 
       {modalState.type === 'transaction' && (
         <dialog id="transaction_modal" className="modal modal-open">
